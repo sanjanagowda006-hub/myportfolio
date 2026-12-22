@@ -1,0 +1,110 @@
+
+{% extends "base.html" %}
+
+{% block title %}Live Issue Map{% endblock %}
+
+{% block body %}
+
+<h2>Live Civic Issue Map</h2>
+
+<div id="bigmap" style="height:550px; width:100%;"></div>
+
+<p id="map-message">Loading complaints...</p>
+
+<p>
+    <span class="badge High">High</span>
+    <span class="badge Medium">Medium</span>
+    <span class="badge Low">Low</span>
+    <span>Grey = Resolved</span>
+</p>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+const map = L.map('bigmap').setView([12.9716, 77.5946], 12);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+const colors = {
+    High: '#d93025',
+    Medium: '#e8a200',
+    Low: '#1e8e3e'
+};
+
+fetch('/api/complaints')
+.then(response => {
+    if (!response.ok) {
+        throw new Error('Could not load complaints');
+    }
+    return response.json();
+})
+.then(complaints => {
+
+    let locations = [];
+
+    complaints.forEach(issue => {
+
+        const lat = Number(issue.lat);
+        const lng = Number(issue.lng);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+
+        const color = issue.status === 'Resolved'
+            ? '#888888'
+            : (colors[issue.priority] || '#2563eb');
+
+        L.circleMarker([lat, lng], {
+            radius: 10,
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.8
+        })
+        .addTo(map)
+        .bindPopup(
+            '<b>' + issue.category + '</b><br>' +
+            'Priority: ' + issue.priority + '<br>' +
+            'Status: ' + issue.status + '<br>' +
+            'Complaint ID: ' + issue.code
+        );
+
+        locations.push([lat, lng]);
+
+    });
+
+    if (locations.length > 0) {
+
+        map.fitBounds(locations, {
+            padding: [40, 40],
+            maxZoom: 15
+        });
+
+        document.getElementById('map-message').textContent =
+            locations.length + ' complaints displayed on the map.';
+
+    } else {
+
+        document.getElementById('map-message').textContent =
+            'No GPS complaint locations found.';
+
+    }
+
+})
+.catch(error => {
+
+    console.error(error);
+
+    document.getElementById('map-message').textContent =
+        'Error loading complaints. Check Flask server and API.';
+
+});
+
+</script>
+
+{% endblock %}
