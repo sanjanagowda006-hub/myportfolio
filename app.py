@@ -183,12 +183,17 @@ def index():
     ).fetchall()
 
     return render_template(
-        "index.html",
-        total=total,
-        resolved=resolved,
-        pending=pending,
-        recent=recent
-    )
+    "index.html",
+    stats={
+        "total": total,
+        "resolved": resolved,
+        "pending": pending
+    },
+    total=total,
+    resolved=resolved,
+    pending=pending,
+    recent=recent
+)
 
 
 # --------------------------------------------------
